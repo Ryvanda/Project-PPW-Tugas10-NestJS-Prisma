@@ -1,169 +1,191 @@
-# Ryco Spices - Unified React Ecosystem Platform
+# Ryco Spices - Unified Fullstack Platform
 
 ## 1. Project Overview & Architecture
-Ryco Spices is an enterprise-grade digital trade platform for an Indonesian spice exporter. The system connects traditional agroforestry smallholders across the Spice Islands (Banda Neira, Ambon, and Sulawesi) directly with international wholesale spice importers, extractors, and food processors across Europe, North America, and Asia.
+Ryco Spices is a fullstack digital trade platform for an Indonesian spice exporter, connecting agroforestry smallholders across the Spice Islands (Banda Neira, Ambon, and Sulawesi) with international wholesale spice importers, extractors, and food processors.
 
-This repository (`Project-PPW`) unites two specialized React applications sharing a centralized branding, asset, and design system:
+This repository (`Project-PPW-Tugas9-NestJS`) continues from the `Project-PPW` fullstack platform and integrates two React frontend applications with a NestJS MVC REST backend:
 
-1. **`ryco-spices-react` (Application 1 - Public B2B Export Website)**:
-   A multi-page Single Page Application (SPA) powered by React Router DOM v6, offering a 5-page public customer journey for international commodity buyers, technical laboratory specifications, market bulletins, and an interactive Request for Quotation (RFQ) sample form.
-2. **`ryco-sample-portal` (Application 2 - Internal B2B Sample Tracking Portal)**:
-   An operational management application built for internal logistics coordinators to log, monitor, filter, and track international courier sample consignments dispatched via DHL and FedEx with live statistical aggregation.
+1. **`ryco-backend` (Backend REST API — NestJS v12 MVC)**:
+   A NestJS MVC backend managing the primary **`samples`** (`Sample`) domain resource with in-memory CRUD storage, `class-validator` DTO validation + global `ValidationPipe`, CORS support, and built-in NestJS exception handling (`NotFoundException`, `ConflictException`).
+2. **`ryco-sample-portal` (Application 2 — Internal B2B Sample Tracking Portal)**:
+   Connected directly to `ryco-backend` (`http://localhost:3000/samples`) via `fetch` (`src/services/sampleApi.js`), enabling real-time creation (`POST`), monitoring/filtering (`GET`), dossier status updates (`PATCH`), and deletion (`DELETE`) of international spice sample dispatches.
+3. **`ryco-spices-react` (Application 1 — Public B2B Export Website)**:
+   A 5-route React Router DOM v6 corporate website presenting product specifications, volcanic origin stories, harvest news bulletins, and B2B inquiry flows.
 
 ---
 
 ## 2. Directory Layout
 
 ```text
-Project-PPW/
-|-- README.md                       # Master technical documentation
-|-- .gitignore                      # Ignore node_modules, build dist, and cache
-|
-|-- ryco-spices-react/              # Application 1: Main Public B2B Web App
-|   |-- src/
-|   |   |-- pages/                  # 5 Routes: Home, About, Products, News, Contact
-|   |   |-- components/             # Navbar, Footer, ArticleModal, ToastNotification, ScrollToTop
-|   |   |-- data/                   # Product specifications catalog & harvest news articles
-|   |   |-- App.jsx                 # Client-side routing with react-router-dom
-|   |   |-- index.css               # Bootstrap 5.3 brand tokens and component styling
-|   |   `-- main.jsx                # Application root entry point
-|   |-- public/                     # Static assets, spice imagery (.webp) & brand favicons
-|   |-- screenshots/                # Verification screenshots
-|   |-- index.html                  # HTML entry point with typography preconnects
-|   |-- vite.config.js              # Vite configuration
-|   |-- README.md                   # Application-specific documentation
-|   `-- package.json
-|
-`-- ryco-sample-portal/             # Application 2: Internal B2B Sample Tracking Portal
-    |-- src/
-    |   |-- components/             # Header, StatsSummary, SampleForm, SampleList, SampleCard, SampleDetailModal, EmptyState
-    |   |-- constants/              # Spices taxonomy, dependent grades, global countries
-    |   |-- App.jsx                 # Stateful tracking tabs (Monitoring vs New Sample Form)
-    |   |-- index.css               # Portal dashboard styles
-    |   `-- main.jsx                # Portal entry point
-    |-- public/                     # Brand favicons & SVG vector icons
-    |-- screenshots/                # Verification screenshots
-    |-- index.html                  # HTML entry point
-    |-- vite.config.js              # Vite configuration
-    |-- README.md                   # Application-specific documentation
-    `-- package.json
+Project-PPW-Tugas9-NestJS/
+├── README.md                              # Master project documentation & verification screenshots
+├── .gitignore                             # Ignore node_modules, build dist, and cache
+├── docs/
+│   └── screenshots/                       # Bab 9 REST Client & Fullstack E2E verification screenshots
+│
+├── ryco-backend/                          # Backend NestJS MVC REST API (Port 3000)
+│   ├── requests/
+│   │   └── samples.http                   # VS Code REST Client request collection (CRUD + errors)
+│   ├── src/
+│   │   ├── main.ts                        # Global ValidationPipe + CORS bootstrap
+│   │   ├── app.module.ts                  # Root module importing SamplesModule
+│   │   └── samples/
+│   │       ├── constants/                 # Commodity, grade, sample weight & status constants
+│   │       ├── dto/                       # CreateSampleDto & UpdateSampleDto (class-validator)
+│   │       ├── entities/                  # Sample entity model
+│   │       ├── samples.controller.ts      # REST endpoints with Dependency Injection
+│   │       ├── samples.service.ts         # In-memory CRUD service + NestJS exceptions
+│   │       └── samples.module.ts
+│   ├── test/                              # E2E tests (app.e2e-spec.ts & samples.e2e-spec.ts)
+│   ├── README.md                          # Backend technical documentation
+│   └── package.json
+│
+├── ryco-sample-portal/                    # Internal B2B Sample Tracking Portal (Port 5174)
+│   ├── src/
+│   │   ├── services/sampleApi.js          # Fetch client for NestJS /samples REST API
+│   │   ├── components/                    # Header, StatsSummary, SampleForm, SampleList, SampleCard, SampleDetailModal, EmptyState
+│   │   ├── constants/                     # Spices taxonomy, dependent grades, global countries
+│   │   ├── App.jsx                        # Stateful API-connected CRUD dashboard
+│   │   └── main.jsx
+│   ├── screenshots/                       # Bab 6 verification screenshots
+│   └── package.json
+│
+└── ryco-spices-react/                     # Public B2B Export Website (Port 5173)
+    ├── src/
+    │   ├── pages/                         # 5 Routes: Home, About, Products, News, Contact
+    │   ├── components/                    # Navbar, Footer, ArticleModal, ToastNotification, ScrollToTop
+    │   ├── data/                          # Product specifications catalog & harvest news articles
+    │   └── App.jsx
+    ├── screenshots/                       # Bab 6 verification screenshots
+    └── package.json
 ```
 
 ---
 
-## 3. Technology Stack & Specifications
+## 3. Backend API Specification (Bab 9 — NestJS Dasar + Struktur MVC)
 
-| Component | Application 1: `ryco-spices-react` | Application 2: `ryco-sample-portal` |
-| :--- | :--- | :--- |
-| **Role** | Public B2B Corporate Website | Internal Sample Dispatch & Operations Portal |
-| **Framework** | React 19 / 18 | React 19 / 18 |
-| **Bundler & Tooling**| Vite 8.3 | Vite 8.3 |
-| **Routing** | React Router DOM v6 (5 routes) | Stateful Tabbed Navigation (`useState`) |
-| **Styling** | Bootstrap 5.3.3 + Bootstrap Icons | Custom Exporter CSS Design System + Bootstrap Icons |
-| **Color Tokens** | Primary Forest (#2D5016), Gold (#C9A959), Cream (#FAF7F2) | Forest Green (#2D5016), Harvest Gold (#C9A959) |
-| **Typography** | Playfair Display (Serif) + Plus Jakarta Sans | Playfair Display + Plus Jakarta Sans |
-| **Port** | `http://localhost:5173` | `http://localhost:5174` |
+### Primary Data Resource: `samples` (`Sample` Entity)
+`ryco-backend/src/samples/entities/sample.entity.ts` models international B2B sample dispatch requests with varied field types (`string`, `number`, `boolean`, `Date`, `SampleStatus`):
+- **Core Identifiers & Buyer**: `id` (`string`), `buyerName` (`string`), `companyName` (`string`), `email` (`string`), `phone` (`string`)
+- **Destination & Courier**: `country` (`string`), `city` (`string`), `postalCode` (`string`), `shippingAddress` (`string`), `courierService` (`string`), `trackingAwb` (`string`)
+- **Commodity & Lab Specs**: `commodity` (`string`), `grade` (`string`), `sampleWeight` (`string`), `weightGrams` (`number`), `requiresCoa` (`boolean`), `packagingType` (`string`)
+- **Lifecycle & Timestamps**: `dispatchNotes` (`string`), `requestDate` (`string` ISO date), `status` (`'Pending Review' | 'Shipped / Dispatched' | 'Delivered'`), `createdAt` (`Date`), `updatedAt` (`Date`)
 
----
+### REST Endpoints (`SamplesController` with Dependency Injection)
+| HTTP Method | Route | Service Method | Response |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/samples` | `samplesService.findAll(status, commodity)` | `200 OK` — Array of `Sample` |
+| `GET` | `/samples/:id` | `samplesService.findOne(id)` | `200 OK` — Single `Sample` |
+| `POST` | `/samples` | `samplesService.create(createSampleDto)` | `201 Created` — Created `Sample` |
+| `PATCH` | `/samples/:id` | `samplesService.update(id, updateSampleDto)` | `200 OK` — Updated `Sample` |
+| `DELETE` | `/samples/:id` | `samplesService.remove(id)` | `200 OK` — Deletion confirmation |
+| `POST` | `/samples/reset` | `samplesService.reset()` | `200 OK` — Restores 4 seed records |
 
-## 4. Application Breakdown
-
-### Application 1: `ryco-spices-react` (Public Exporter Portal)
-- **Home (`/`)**:
-  - Hero header with dual CTAs ("Request a Sample", "View Products").
-  - Four key performance metrics: 2,000+ Years Heritage, 4 Premium Varieties, 3 Island Origins, 24h Response.
-  - Featured export product cards: Whole Nutmeg, Mace (Bunga Pala), Cloves (Cengkeh), and Cinnamon (Cassia Vera).
-  - Corporate profile spotlight detailing sustainable agroforestry in Banda Neira and Sulawesi.
-  - Export certifications banner (Phytosanitary, Certificate of Origin, COA, Maritime Fumigation).
-- **About Us (`/about`)**:
-  - Generational spice heritage narrative from Maluku and North Sulawesi.
-  - Mission and Vision statements for ethical direct-trade spice export.
-  - Five core values: Integrity, Quality, Transparency, Partnership, and Heritage.
-  - Volcanic terroir advantages: mineral-rich soil, elevated essential oil concentrations, and complete lot traceability.
-- **Products (`/products`)**:
-  - Dynamic commodity filter tabs (*All Spices*, *Nutmeg*, *Mace*, *Cloves*, *Cinnamon*).
-  - Technical specification parameter tables (Moisture %, Volatile Essential Oil %, Foreign Matter %, Aflatoxin limits).
-  - Commercial grading cards (Grade A ABCD Sound, Grade B, FAQ/BWP, CG1, Kaastock).
-  - Packaging solutions: multi-wall paper bags, export jute bags with poly-liners, and container desiccant poles.
-- **News & Insights (`/news`)**:
-  - Featured seasonal harvest bulletin from the Banda Neira archipelago.
-  - Five category filter tabs (*All Insights*, *Harvest Reports*, *Export Standards*, *Sustainability*, *Market Trends*).
-  - Six in-depth trade reports with reading times, dates, and an interactive modal reader dialog.
-  - Controlled newsletter subscription form with instant feedback.
-- **Contact & RFQ (`/contact`)**:
-  - Controlled B2B Sample & Quotation Form with complete validation and physical courier delivery coordinates for air-freight dispatch.
-  - Office and sourcing hub coordinates (Jakarta Headquarters, Banda Neira Hub, Manado Hub).
-  - Interactive five-item international trade FAQ accordion (MOQ, sample policies, payment terms, transit lead times).
-
-### Application 2: `ryco-sample-portal` (Internal Operations System)
-- **Monitoring Dashboard**:
-  - Dynamic metrics calculation: Total Requests, Dispatched Packages, Delivered Samples, Pending Approvals.
-  - Search and filter controls by keyword, commodity type, and courier status.
-  - Dependent grade dropdown selectors ensuring botanical taxonomy integrity.
-  - Card-based tracking interface displaying courier air waybill coordinates, recipient company, and destination port.
-  - Empty-state conditional rendering handling zero-search results and empty dispatch queues.
+### DTO Validation & Exception Handling
+- **Global `ValidationPipe`** (`ryco-backend/src/main.ts`): Configured with `{ whitelist: true, forbidNonWhitelisted: true, transform: true }`.
+- **`CreateSampleDto` & `UpdateSampleDto`**: Enforces `@IsString`, `@IsNotEmpty`, `@MinLength`, `@IsOptional`, `@IsEmail`, `@IsIn`, `@IsNumber`, `@Min`, `@Max`, `@IsBoolean`, and `@IsDateString`; `UpdateSampleDto` extends `PartialType(CreateSampleDto)`.
+- **NestJS Exceptions**:
+  1. `NotFoundException` (`404 Not Found`) when requesting, updating, or deleting a non-existent ID (e.g., `SMPL-999`).
+  2. `ConflictException` (`409 Conflict`) when submitting a duplicate `trackingAwb` or a duplicate active `Pending Review` request for the same company, commodity, and grade.
 
 ---
 
-## 5. Prerequisites & Simultaneous Execution
+## 4. Prerequisites & Simultaneous Execution
 
 ### Prerequisites
-- Node.js version 18.0.0 or higher
+- Node.js version 18.0.0 or higher (tested on v26.8.1)
 - npm version 9.0.0 or higher
 - Git version 2.30 or higher
 
 ### Step 1: Install Dependencies
-Open a terminal in the project root and install dependencies for both applications:
-
 ```bash
-# Install dependencies for Application 1
-cd ryco-spices-react
-npm install
-cd ..
-
-# Install dependencies for Application 2
-cd ryco-sample-portal
-npm install
-cd ..
+cd ryco-backend && npm install && cd ..
+cd ryco-sample-portal && npm install && cd ..
+cd ryco-spices-react && npm install && cd ..
 ```
 
-### Step 2: Start Both Development Servers Simultaneously
-Open two terminal windows or run the processes concurrently:
+### Step 2: Run the Backend & Frontends Simultaneously
 
-**Terminal 1 (Public B2B Application on Port 5173)**:
+**Terminal 1 (NestJS MVC Backend API on Port 3000)**:
 ```bash
-cd ryco-spices-react
-npm run dev -- --port 5173
+cd ryco-backend
+npm run start:dev
 ```
-Accessible at: **`http://localhost:5173/`**
+API Base URL: **`http://localhost:3000/samples`**
 
-**Terminal 2 (Internal Sample Portal on Port 5174)**:
+**Terminal 2 (Internal Sample Portal on Port 5174 — connected to NestJS API)**:
 ```bash
 cd ryco-sample-portal
 npm run dev -- --port 5174
 ```
 Accessible at: **`http://localhost:5174/`**
 
+**Terminal 3 (Optional — Public B2B Application on Port 5173)**:
+```bash
+cd ryco-spices-react
+npm run dev -- --port 5173
+```
+Accessible at: **`http://localhost:5173/`**
+
+### Step 3: Run Backend Tests
+```bash
+cd ryco-backend
+npm run build
+npm test
+npm run test:e2e
+```
+
 ---
 
-## 6. Verification Screenshots
+## 5. Verification Screenshots (Bab 9 — NestJS Dasar + MVC & Fullstack Integration)
 
-All visual verification captures are organized in their respective `screenshots/` folders:
+### Stage 1: REST Client Testing per HTTP Method (`ryco-backend/requests/samples.http`)
 
-### `ryco-spices-react/screenshots/`
-- `01_home_desktop.png`: Full desktop homepage view with Hero, Stats, Product cards, and Certifications.
-- `01_home_mobile.png`: Mobile viewport view (390x844) displaying the responsive navigation menu in its expanded state.
-- `02_about_page.png`: Complete About Us view with heritage narrative, mission, vision, values, and origin advantages.
-- `03_products_page.png`: Products catalog view with commodity filter tabs, technical parameters, and grading cards.
-- `04_news_page.png`: News and insights view with featured harvest report, category tabs, and article cards.
-- `04_news_modal_reader.png`: Interactive modal reading dialog rendering the full technical harvest report.
-- `05_contact_sample_form.png`: Contact view showcasing the filled controlled B2B sample form and interactive FAQ accordion.
+#### 1. `GET /samples` — Retrieve All Sample Requests (`200 OK`)
+![GET All Samples](docs/screenshots/01_rest_get_all.png)
 
-### `ryco-sample-portal/screenshots/`
-- `01_initial_vite_running.png`: Vite development server initialization confirmation.
-- `02_sample_portal_overview.png`: Internal sample portal dashboard with statistics overview and monitoring cards.
-- `03_sample_form_interaction.png`: Controlled new sample dispatch registration form with dependent dropdowns.
-- `04_empty_state_conditional_rendering.png`: Empty-state conditional rendering when filter yields no matches.
+#### 2. `GET /samples/SMPL-101` — Retrieve Single Sample by ID (`200 OK`)
+![GET Single Sample](docs/screenshots/02_rest_get_one.png)
+
+#### 3. `POST /samples` — Create New Sample with Validated DTO (`201 Created`)
+![POST Create Sample](docs/screenshots/03_rest_post_create.png)
+
+#### 4. `PATCH /samples/SMPL-105` — Update Status & Dispatch Notes (`200 OK`)
+![PATCH Update Sample](docs/screenshots/04_rest_patch_update.png)
+
+#### 5. `DELETE /samples/SMPL-105` — Delete Sample Record (`200 OK`)
+![DELETE Sample](docs/screenshots/05_rest_delete.png)
+
+### Stage 2: DTO Validation & NestJS Exception Handling
+
+#### 6. Global `ValidationPipe` Rejection (`400 Bad Request`)
+![Validation Error 400](docs/screenshots/06_rest_error_validation_400.png)
+
+#### 7. `NotFoundException` for Unknown ID (`404 Not Found`)
+![NotFound Exception 404](docs/screenshots/07_rest_error_not_found_404.png)
+
+#### 8. `ConflictException` for Duplicate AWB (`409 Conflict`)
+![Conflict Exception 409](docs/screenshots/08_rest_error_conflict_409.png)
+
+### Stage 3: Fullstack Integration (`ryco-sample-portal` ↔ `ryco-backend`)
+
+#### 9. Initial Dashboard Load from NestJS `GET /samples`
+![Frontend Load from API](docs/screenshots/09_frontend_dashboard_api_load.png)
+
+#### 10. Create New Sample via Form (`POST /samples`)
+![Frontend Create Sample](docs/screenshots/10_frontend_create_sample.png)
+
+#### 11. Update Status via Dossier Modal & Persist Across Reload (`PATCH /samples/:id`)
+![Frontend Update Sample](docs/screenshots/11_frontend_update_sample.png)
+
+#### 12. Delete Sample from Monitoring Dashboard (`DELETE /samples/:id`)
+![Frontend Delete Sample](docs/screenshots/12_frontend_delete_sample.png)
+
+---
+
+## 6. Previous Bab 6 Verification Screenshots
+- `ryco-spices-react/screenshots/`: Public B2B website views (`01_home_desktop.png` – `05_contact_sample_form.png`)
+- `ryco-sample-portal/screenshots/`: Standalone React portal views (`01_initial_vite_running.png` – `04_empty_state_conditional_rendering.png`)
 
 ---
 

@@ -2,9 +2,9 @@ import React from 'react';
 
 /**
  * Header Component
- * Displays Ryco Spices brand identity, portal title, and operational sourcing status.
+ * Displays Ryco Spices brand identity, portal title, and active NestJS API connection status.
  */
-export default function Header() {
+export default function Header({ apiConnected = true }) {
   return (
     <header className="portal-header">
       <div className="portal-header__inner">
@@ -20,8 +20,15 @@ export default function Header() {
 
         <div className="portal-header__actions">
           <div className="portal-badge-session">
-            <span className="pulse-dot"></span>
-            <span>Active Sourcing Session (Maluku &amp; Jakarta Hubs)</span>
+            <span
+              className="pulse-dot"
+              style={apiConnected ? undefined : { background: '#ef4444' }}
+            ></span>
+            <span>
+              {apiConnected
+                ? 'NestJS MVC API Connected · Port 3000'
+                : 'NestJS API Disconnected · Port 3000'}
+            </span>
           </div>
         </div>
       </div>

@@ -6,35 +6,41 @@ import {
   SAMPLE_WEIGHT_OPTIONS,
 } from '../constants/spices';
 
+function extractWeightGrams(weightLabel) {
+  const match = weightLabel.match(/(\d+)/);
+  return match ? parseInt(match[1], 10) : 500;
+}
+
 /**
  * SampleForm Component (Controlled Component)
- * Supports two-tier dependent dropdown (Commodity -> Grades),
- * full courier shipping address, and global country selection.
+ * Submits validated payload to NestJS POST /samples endpoint.
  * @param {{ onAddSample: Function, onCancel: Function }} props
  */
 export default function SampleForm({ onAddSample, onCancel }) {
   const initialCommodity = COMMODITY_OPTIONS[0];
   const initialGrade = COMMODITY_GRADES[initialCommodity][0];
 
-  // Controlled form state
   const [formData, setFormData] = useState({
     buyerName: '',
     companyName: '',
+    email: '',
     country: '',
     shippingAddress: '',
     commodity: initialCommodity,
     grade: initialGrade,
     sampleWeight: SAMPLE_WEIGHT_OPTIONS[1], // default "500 gram"
+    requiresCoa: true,
   });
 
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Handle generic input changes
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: type === 'checkbox' ? checked : value,
     }));
 
     if (errors[name]) {
@@ -43,9 +49,11 @@ export default function SampleForm({ onAddSample, onCancel }) {
         [name]: '',
       }));
     }
+    if (submitError) {
+      setSubmitError('');
+    }
   };
 
-  // Handle dependent Commodity selection change
   const handleCommodityChange = (e) => {
     const selectedCommodity = e.target.value;
     const availableGrades = COMMODITY_GRADES[selectedCommodity] || [];
@@ -64,25 +72,36 @@ export default function SampleForm({ onAddSample, onCancel }) {
         grade: '',
       }));
     }
+    if (submitError) {
+      setSubmitError('');
+    }
   };
 
-  // Submit handler
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Field validations
     const newErrors = {};
-    if (!formData.buyerName.trim()) {
-      newErrors.buyerName = 'Nama PIC / Buyer wajib diisi.';
+    if (!formData.buyerName.trim() || formData.buyerName.trim().length < 3) {
+      newErrors.buyerName = 'Nama PIC / Buyer minimal 3 karakter.';
     }
-    if (!formData.companyName.trim()) {
-      newErrors.companyName = 'Nama Perusahaan Importir wajib diisi.';
+    if (!formData.companyName.trim() || formData.companyName.trim().length < 3) {
+      newErrors.companyName = 'Nama Perusahaan Importir minimal 3 karakter.';
+    }
+    if (
+      formData.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+    ) {
+      newErrors.email = 'Format email bisnis tidak valid.';
     }
     if (!formData.country.trim()) {
       newErrors.country = 'Negara tujuan wajib dipilih.';
     }
-    if (!formData.shippingAddress.trim()) {
-      newErrors.shippingAddress = 'Alamat lengkap kurir pengiriman sampel wajib diisi.';
+    if (
+      !formData.shippingAddress.trim() ||
+      formData.shippingAddress.trim().length < 10
+    ) {
+      newErrors.shippingAddress =
+        'Alamat lengkap kurir pengiriman wajib diisi (minimal 10 karakter).';
     }
     if (!formData.commodity.trim()) {
       newErrors.commodity = 'Komoditas rempah wajib dipilih.';
@@ -96,41 +115,50 @@ export default function SampleForm({ onAddSample, onCancel }) {
       return;
     }
 
-    // Construct entity object with complete B2B export dossier coordinates
-    const newSample = {
-      id: `SMPL-${Date.now().toString().slice(-4)}`,
+    const payload = {
       buyerName: formData.buyerName.trim(),
       companyName: formData.companyName.trim(),
-      email: `${formData.buyerName.trim().toLowerCase().replace(/\s+/g, '.')}@${formData.companyName.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
-      phone: '+62 812-3456-7890',
       country: formData.country.trim(),
-      city: 'Destination City',
-      postalCode: '10001',
       shippingAddress: formData.shippingAddress.trim(),
-      courierService: 'DHL Express International',
-      trackingAwb: `DHL-${Date.now().toString().slice(-6)}-ID`,
       commodity: formData.commodity,
       grade: formData.grade,
       sampleWeight: formData.sampleWeight,
+      weightGrams: extractWeightGrams(formData.sampleWeight),
+      requiresCoa: formData.requiresCoa,
+      courierService: 'DHL Express International',
       packagingType: 'Vacuum-Sealed Foil Bag + Outer Rigid Export Box',
-      dispatchNotes: 'Permintaan sampel baru dicatat. Menunggu verifikasi tim logistik dan penerbitan COA.',
+      dispatchNotes:
+        'Permintaan sampel baru dicatat. Menunggu verifikasi tim logistik dan penerbitan COA.',
       requestDate: new Date().toISOString().split('T')[0],
-      status: 'Pending Review',
     };
 
-    onAddSample(newSample);
+    if (formData.email.trim()) {
+      payload.email = formData.email.trim();
+    }
 
-    // Reset form
-    setFormData({
-      buyerName: '',
-      companyName: '',
-      country: '',
-      shippingAddress: '',
-      commodity: initialCommodity,
-      grade: initialGrade,
-      sampleWeight: SAMPLE_WEIGHT_OPTIONS[1],
-    });
-    setErrors({});
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      await onAddSample(payload);
+      setFormData({
+        buyerName: '',
+        companyName: '',
+        email: '',
+        country: '',
+        shippingAddress: '',
+        commodity: initialCommodity,
+        grade: initialGrade,
+        sampleWeight: SAMPLE_WEIGHT_OPTIONS[1],
+        requiresCoa: true,
+      });
+      setErrors({});
+    } catch (err) {
+      setSubmitError(
+        err.message || 'Gagal menyimpan permintaan sampel ke server.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const currentAvailableGrades = COMMODITY_GRADES[formData.commodity] || [];
@@ -147,10 +175,43 @@ export default function SampleForm({ onAddSample, onCancel }) {
               Catat Permintaan Sampel Baru
             </h2>
             <p className="card-subtitle">
-              Input data pengiriman sampel rempah untuk pengiriman via kurir udara (DHL/FedEx Air-Freight).
+              Input data pengiriman sampel rempah untuk dikirim ke backend NestJS dan diproses via kurir udara.
             </p>
           </div>
         </div>
+
+        {submitError && (
+          <div
+            className="portal-notification"
+            role="alert"
+            id="form-api-error"
+            style={{
+              background: '#fef2f2',
+              borderColor: '#fecaca',
+              color: '#991b1b',
+              marginBottom: '1.25rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <i className="bi bi-exclamation-octagon-fill fs-5"></i>
+              <span>{submitError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSubmitError('')}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'inherit',
+                fontSize: '1rem',
+              }}
+              aria-label="Tutup pesan error"
+            >
+              <i className="bi bi-x-lg"></i>
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           {/* Section 1: Partner & Buyer Info */}
@@ -169,7 +230,7 @@ export default function SampleForm({ onAddSample, onCancel }) {
                   id="buyerName"
                   name="buyerName"
                   className={`form-control ${errors.buyerName ? 'is-invalid' : ''}`}
-                  placeholder="cth. Hans Schneider"
+                  placeholder="cth. Elena Rostova"
                   value={formData.buyerName}
                   onChange={handleChange}
                 />
@@ -185,12 +246,28 @@ export default function SampleForm({ onAddSample, onCancel }) {
                   id="companyName"
                   name="companyName"
                   className={`form-control ${errors.companyName ? 'is-invalid' : ''}`}
-                  placeholder="cth. Bavaria Spices GmbH"
+                  placeholder="cth. Nordic Spice Imports AB"
                   value={formData.companyName}
                   onChange={handleChange}
                 />
                 {errors.companyName && <p className="form-error">{errors.companyName}</p>}
               </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="email" className="form-label">
+                Email Bisnis Importir (Opsional)
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                className={`form-control ${errors.email ? 'is-invalid' : ''}`}
+                placeholder="cth. elena@nordicspice.se"
+                value={formData.email}
+                onChange={handleChange}
+              />
+              {errors.email && <p className="form-error">{errors.email}</p>}
             </div>
           </div>
 
@@ -283,6 +360,31 @@ export default function SampleForm({ onAddSample, onCancel }) {
                 {errors.country && <p className="form-error">{errors.country}</p>}
               </div>
             </div>
+
+            <div className="form-group" style={{ marginTop: '0.25rem' }}>
+              <label
+                htmlFor="requiresCoa"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                  cursor: 'pointer',
+                  fontSize: '0.88rem',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  id="requiresCoa"
+                  name="requiresCoa"
+                  checked={formData.requiresCoa}
+                  onChange={handleChange}
+                  style={{ width: '16px', height: '16px', accentColor: '#2D5016' }}
+                />
+                <span>Sertakan Certificate of Analysis (COA) Laboratorium Ekspor</span>
+              </label>
+            </div>
           </div>
 
           {/* Section 3: Full Courier Shipping Address */}
@@ -320,6 +422,7 @@ export default function SampleForm({ onAddSample, onCancel }) {
               className="btn-secondary-action"
               onClick={onCancel}
               id="btn-cancel-form"
+              disabled={isSubmitting}
             >
               <i className="bi bi-arrow-left"></i>
               Batal / Kembali ke Monitoring
@@ -328,9 +431,10 @@ export default function SampleForm({ onAddSample, onCancel }) {
               type="submit"
               className="btn-primary-action"
               id="btn-submit-sample"
+              disabled={isSubmitting}
             >
               <i className="bi bi-check2-circle"></i>
-              Catat Permintaan Sampel
+              {isSubmitting ? 'Menyimpan ke Server...' : 'Catat Permintaan Sampel'}
             </button>
           </div>
         </form>
