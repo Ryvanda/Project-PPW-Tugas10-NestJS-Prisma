@@ -23,4 +23,6 @@ dist-ssr/
 skills-lock.json
 .freebuff/
 .env
+**/.env
+**/src/generated/prisma
 *.local

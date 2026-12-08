@@ -1,0 +1,40 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Sample {
+  id              String   @id
+  buyerName       String   @map("buyer_name")
+  companyName     String   @map("company_name")
+  email           String
+  phone           String
+  country         String
+  city            String
+  postalCode      String   @map("postal_code")
+  shippingAddress String   @map("shipping_address")
+  courierService  String   @map("courier_service")
+  trackingAwb     String   @unique @map("tracking_awb")
+  commodity       String
+  grade           String
+  sampleWeight    String   @map("sample_weight")
+  weightGrams     Int      @map("weight_grams")
+  requiresCoa     Boolean  @default(true) @map("requires_coa")
+  packagingType   String   @map("packaging_type")
+  dispatchNotes   String   @map("dispatch_notes")
+  requestDate     String   @map("request_date")
+  status          String   @default("Pending Review")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([commodity])
+  @@index([country])
+  @@map("samples")
+}

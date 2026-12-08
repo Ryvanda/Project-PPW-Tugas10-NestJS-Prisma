@@ -4,33 +4,57 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
-describe('SamplesController (e2e)', () => {
+async function createTestApp(): Promise<INestApplication<App>> {
+  const moduleFixture: TestingModule = await Test.createTestingModule({
+    imports: [AppModule],
+  }).compile();
+
+  const app = moduleFixture.createNestApplication();
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  await app.init();
+  return app;
+}
+
+describe('SamplesController + Prisma PostgreSQL (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    await app.init();
+    app = await createTestApp();
+    await request(app.getHttpServer()).post('/samples/reset').expect(200);
   });
 
   afterEach(async () => {
-    await app.close();
+    if (app) {
+      await request(app.getHttpServer()).post('/samples/reset').expect(200);
+      await app.close();
+    }
   });
 
-  it('GET /samples returns initial 4 seeded samples', async () => {
+  it('GET /samples returns initial 4 seeded samples from PostgreSQL', async () => {
     const res = await request(app.getHttpServer()).get('/samples').expect(200);
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body).toHaveLength(4);
+  });
+
+  it('GET /samples/stats and GET /samples/filter execute advanced Prisma queries', async () => {
+    const statsRes = await request(app.getHttpServer())
+      .get('/samples/stats')
+      .expect(200);
+    expect(statsRes.body.totalSamples).toBe(4);
+    expect(statsRes.body.totalWeightGrams).toBe(2250);
+    expect(statsRes.body.byStatus['Pending Review']).toBe(2);
+
+    const filterRes = await request(app.getHttpServer())
+      .get('/samples/filter?country=Germany&minWeightGrams=500&requiresCoa=true')
+      .expect(200);
+    expect(filterRes.body).toHaveLength(1);
+    expect(filterRes.body[0].id).toBe('SMPL-101');
   });
 
   it('GET /samples/:id returns one sample and 404 for unknown id', async () => {
@@ -42,7 +66,7 @@ describe('SamplesController (e2e)', () => {
     await request(app.getHttpServer()).get('/samples/SMPL-999').expect(404);
   });
 
-  it('POST -> PATCH -> DELETE lifecycle works and enforces validation & conflicts', async () => {
+  it('POST -> restart server -> PATCH -> DELETE persists permanently in PostgreSQL', async () => {
     // 400 ValidationPipe error
     await request(app.getHttpServer())
       .post('/samples')
@@ -73,7 +97,7 @@ describe('SamplesController (e2e)', () => {
       })
       .expect(409);
 
-    // 201 Created
+    // 201 Created in PostgreSQL
     const created = await request(app.getHttpServer())
       .post('/samples')
       .send({
@@ -92,6 +116,16 @@ describe('SamplesController (e2e)', () => {
     const createdId = created.body.id as string;
     expect(createdId).toBe('SMPL-105');
 
+    // Simulate full NestJS server restart: close app and bootstrap a brand new instance
+    await app.close();
+    app = await createTestApp();
+
+    // Confirm data persisted in PostgreSQL after restart
+    const afterRestart = await request(app.getHttpServer())
+      .get(`/samples/${createdId}`)
+      .expect(200);
+    expect(afterRestart.body.companyName).toBe('Nordic Spice Imports AB');
+
     // 200 PATCH update
     const updated = await request(app.getHttpServer())
       .patch(`/samples/${createdId}`)
@@ -108,8 +142,7 @@ describe('SamplesController (e2e)', () => {
       .expect(200);
     expect(deleted.body.deleted).toBe(true);
 
-    // Confirm deleted
+    // Confirm deleted from PostgreSQL
     await request(app.getHttpServer()).get(`/samples/${createdId}`).expect(404);
   });
 });
-

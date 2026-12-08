@@ -26,7 +26,7 @@ export default function Header({ apiConnected = true }) {
             ></span>
             <span>
               {apiConnected
-                ? 'NestJS MVC API Connected · Port 3000'
+                ? 'NestJS + Prisma · PostgreSQL Connected'
                 : 'NestJS API Disconnected · Port 3000'}
             </span>
           </div>

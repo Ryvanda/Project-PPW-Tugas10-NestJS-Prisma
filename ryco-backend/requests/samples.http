@@ -1,14 +1,26 @@
 @baseUrl = http://localhost:3000
 
-### 1. GET All Samples
+### 1. GET All Samples (PostgreSQL via Prisma)
 GET {{baseUrl}}/samples
 Accept: application/json
 
-### 2. GET Single Sample by ID
+### 2. GET Filtered Samples (Prisma where: status & commodity)
+GET {{baseUrl}}/samples?status=Pending&commodity=Nutmeg
+Accept: application/json
+
+### 3. GET Sample Statistics (Bonus Bab 10: Prisma count, groupBy, aggregate)
+GET {{baseUrl}}/samples/stats
+Accept: application/json
+
+### 4. GET Advanced Multi-Field Filter (Bonus Bab 10: Prisma where + gte)
+GET {{baseUrl}}/samples/filter?country=Germany&minWeightGrams=500&requiresCoa=true
+Accept: application/json
+
+### 5. GET Single Sample by ID
 GET {{baseUrl}}/samples/SMPL-101
 Accept: application/json
 
-### 3. POST Create New Sample (201 Created)
+### 6. POST Create New Sample (201 Created — Persisted to PostgreSQL)
 POST {{baseUrl}}/samples
 Content-Type: application/json
 
@@ -28,7 +40,7 @@ Content-Type: application/json
   "requiresCoa": true
 }
 
-### 4. PATCH Update Sample Status & Notes (200 OK)
+### 7. PATCH Update Sample Status & Notes (200 OK)
 PATCH {{baseUrl}}/samples/SMPL-105
 Content-Type: application/json
 
@@ -37,11 +49,11 @@ Content-Type: application/json
   "dispatchNotes": "Airway bill issued and courier picked up package from Jakarta hub."
 }
 
-### 5. DELETE Sample (200 OK)
+### 8. DELETE Sample (200 OK)
 DELETE {{baseUrl}}/samples/SMPL-105
 Accept: application/json
 
-### 6. Error Scenario 1: Global ValidationPipe Failure (400 Bad Request)
+### 9. Error Scenario 1: Global ValidationPipe Failure (400 Bad Request)
 POST {{baseUrl}}/samples
 Content-Type: application/json
 
@@ -56,11 +68,11 @@ Content-Type: application/json
   "sampleWeight": "50 gram"
 }
 
-### 7. Error Scenario 2: NotFoundException (404 Not Found)
+### 10. Error Scenario 2: NotFoundException (404 Not Found)
 GET {{baseUrl}}/samples/SMPL-999
 Accept: application/json
 
-### 8. Error Scenario 3: ConflictException - Duplicate AWB (409 Conflict)
+### 11. Error Scenario 3: ConflictException - Duplicate AWB (409 Conflict)
 POST {{baseUrl}}/samples
 Content-Type: application/json
 
@@ -75,7 +87,6 @@ Content-Type: application/json
   "trackingAwb": "DHL-9482-1049-DE"
 }
 
-### 9. POST Reset Seed Data (200 OK)
+### 12. POST Reset Seed Data in PostgreSQL (200 OK)
 POST {{baseUrl}}/samples/reset
 Accept: application/json
-

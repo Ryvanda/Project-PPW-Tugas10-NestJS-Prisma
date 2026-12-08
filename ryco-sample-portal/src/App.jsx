@@ -308,8 +308,8 @@ export default function App() {
             {/* Test Helper Bar */}
             <div className="monitoring-test-bar">
               <span className="text-muted small">
-                <i className="bi bi-hdd-network me-1"></i>
-                Total {samples.length} permintaan sampel tersinkronisasi dengan NestJS Backend.
+                <i className="bi bi-database-check me-1"></i>
+                Total {samples.length} permintaan sampel tersimpan permanen di PostgreSQL (Prisma ORM).
               </span>
 
               <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -393,7 +393,7 @@ export default function App() {
         <p>
           &copy; 2026{' '}
           <strong>Ryco Spices International Trade Desk</strong> · B2B Sample
-          Tracking &amp; Monitoring System (Fullstack: React + NestJS MVC API)
+          Tracking &amp; Monitoring System (Fullstack: React + NestJS + Prisma ORM + PostgreSQL)
         </p>
       </footer>
     </div>
